@@ -1,10 +1,10 @@
 # OVR Basics
 <div align="center">
-    <img src="screenshot-watch.png" width="500px">
+    <img src="screenshot-overlay.png" width="500px">
 </div>
 <br/>
 <div align="center">
-    <img src="screenshot-app.png" width="500px">
+    <img src="screenshot-window.png" width="500px">
 </div>
 
 ⚠️Disclaimer⚠️: This app was created with the help of Claude. 
