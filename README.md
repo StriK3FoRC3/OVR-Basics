@@ -3,10 +3,13 @@
     <img src="screenshot-watch.png" width="500px">
 </div>
 
-⚠️Disclaimer⚠️: This app was created with the help of Claude.
+⚠️Disclaimer⚠️: This app was created with the help of Claude. 
 If you don't like vibe coded programs, don't use it. Please report any bugs you find, and feel free to suggest new features.
-
-**OVR Basics puts a watch on your wrist in VR.** Look at your arm to see the time and your battery levels. Press its buttons to control your PC without taking the headset off.
+<br/>
+<br/>
+<br/>
+OVR Basics puts a watch on your wrist in VR. Look at your arm to see the time and your battery levels, and press its buttons to control your PC without taking the headset off.<br>
+any issues? contact me on [Discord](https://discord.com/users/687223692664504350)<br>
 
 > This is an early test version. Some things may not work right yet.
 
@@ -54,7 +57,7 @@ Windows may show a blue warning, because the app is new and not signed. If you t
 
 - **I can't see the watch.** Turn your wrist toward your face. The watch hides when you turn it away. Still nothing? Click **Reset watch position** on the **Look** page.
 - **My controller shows no battery.** Some controllers do not tell SteamVR their battery level. This happens with Quest Pro controllers over Virtual Desktop. There is an [optional extra for that](TECHNICAL.md#controller-battery-over-adb), but it takes some setup.
-- **It is something else.** Please [report it here](https://github.com/StriK3FoRC3/OVR-Basics/issues).
+- **It is something else.** Contact me on [Discord](https://discord.com/users/687223692664504350) or [report it here](https://github.com/StriK3FoRC3/OVR-Basics/issues).
 
 ## How do I remove it?
 
