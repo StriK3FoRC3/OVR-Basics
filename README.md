@@ -6,81 +6,61 @@
 ⚠️Disclaimer⚠️: This app was created with the help of Claude.
 If you don't like vibe coded programs, don't use it. Please report any bugs you find, and feel free to suggest new features.
 
-> **Prerelease:** this is an early version. Expect bugs.
+**OVR Basics puts a watch on your wrist in VR.** Look at your arm to see the time and your battery levels. Press its buttons to control your PC without taking the headset off.
 
-OVR Basics is a SteamVR overlay for Windows: a neon wrist watch with the time, battery levels and your own hotkey buttons.
+> This is an early test version. Some things may not work right yet.
 
-## Features
+## What can it do?
 
-- **Wrist watch**: time, date and battery levels of headset, controllers and trackers.
-- **Buttons**: send a key combo, start a program, or use a toggle that stays lit. Built-in icons or your own images.
-- **Layout**: 1 to 10 columns and rows, wide buttons, drag and drop.
-- **Look**: accent colours, size, transparency, and a bend that wraps the watch around your arm.
-- **Settings in VR or on the desktop**: the same panel is in the SteamVR dashboard and in the app window.
-- **Portable**: no installer and no driver. Settings sit next to the exe.
+- **Show the time and date.**
+- **Show how full your batteries are**: headset, controllers and trackers.
+- **Give you buttons on your wrist**: play or pause music, change the volume, mute, take a screenshot, open a program or a website.
+- **Look the way you like**: change the colors, the size, the buttons and their icons.
+
+## What do I need?
+
+- A Windows PC (64-bit)
+- SteamVR and a VR headset
+
+## How do I install it?
+
+1. Go to the [download page](https://github.com/StriK3FoRC3/OVR-Basics/releases) and download the file `OVR-Basics-v0.1.0-Portable-win-x64.zip`.
+2. Right-click the file and choose **Extract All**.
+3. Start SteamVR.
+4. Open the new folder and double-click **OVR Basics**.
+
+The watch is now on your left controller.
+
+Windows may show a blue warning, because the app is new and not signed. If you trust it, click **More info**, then **Run anyway**.
+
+## How do I use it?
+
+- **Press a button:** point at the watch with your other hand and pull the trigger.
+- **Move the watch:** open the SteamVR menu, point at the watch, hold the trigger and drag it.
+- **Change the settings:** use the app window on your PC, or open **OVR Basics** in the SteamVR menu.
 
 <div align="center">
     <img src="screenshot-app.png" width="600px">
 </div>
 
-## Install
+| Page | What you can change there |
+| --- | --- |
+| **Layout** | Where each button sits on the watch |
+| **Hotkeys** | What each button does, its name and its icon |
+| **Look** | Size, left or right hand, how see-through it is |
+| **Settings** | Colors, start together with SteamVR, reset everything |
 
-1. Download `OVR-Basics-v0.1.0-Portable-win-x64.zip` from the Releases page.
-2. Extract the whole folder. Keep the `SteamVR` folder next to the exe.
-3. Start SteamVR, then `OVR Basics.exe`.
+## Something is not working?
 
-Windows x64 and SteamVR are needed. .NET is included.
+- **I can't see the watch.** Turn your wrist toward your face. The watch hides when you turn it away. Still nothing? Click **Reset watch position** on the **Look** page.
+- **My controller shows no battery.** Some controllers do not tell SteamVR their battery level. This happens with Quest Pro controllers over Virtual Desktop. There is an [optional extra for that](TECHNICAL.md#controller-battery-over-adb), but it takes some setup.
+- **It is something else.** Please [report it here](https://github.com/StriK3FoRC3/OVR-Basics/issues).
 
-To remove it: run `"OVR Basics.exe" --unregister` while SteamVR runs, then delete the folder.
+## How do I remove it?
 
-## Build from source
+Turn off **Start with SteamVR** on the **Settings** page, close the app and delete its folder.
 
-Needs the .NET 10 SDK. C#, WinForms, GDI+ and hand-written OpenVR P/Invoke. No NuGet packages.
+## More
 
-```
-dotnet build "OVRBasics.csproj" -c Debug
-```
-
-The exe is `bin\Debug\net10.0-windows7.0\OVR Basics.exe`. The `SteamVR` folder (app manifest, action manifest, default bindings) is copied next to it.
-
-Portable version for users (one exe with .NET inside, nothing to install):
-
-```
-dotnet publish "OVRBasics.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o "publish\OVR Basics"
-```
-
-Zip the folder `publish\OVR Basics`. The `SteamVR` folder must stay next to the exe.
-
-## Command line
-
-- (none): start the app (single instance; `--steamvr` marks an automatic start by SteamVR: it opens like a normal start, minimized if Start minimized is on, and stays silent when the app already runs).
-- `--selftest`: run all self tests. Prints the result and writes `selftest-report.txt` next to the exe. Exit code 0 = all passed.
-- `--previews <dir>`: render the preview PNGs (lit tile, icon sheet; later stages add the watch and panel) into `<dir>`.
-- `--write-icon [path]`: write the 256 px app icon PNG (default `SteamVR\dashboard-icon.png` next to the exe) or, for a `.ico` path, the multi-size icon.
-- After a change to the icon drawing, make `assets\app.ico` again with `--write-icon app.ico` and copy it to `assets`.
-- `--no-vr`: start the normal app but never connect to SteamVR (it neither registers the app nor creates overlays). Use it for smoke tests on a PC where SteamVR runs.
-- `--vr-check`: connect to a running SteamVR **without** registering the app, call every OpenVR function the app uses once (devices, batteries, poses, watch and dashboard overlays, picture upload), and write the report to `vr-check.txt` next to the exe (and stdout). Exit code 0 = no errors.
-- `--adb-check`: one real read of the Quest controller batteries over ADB (the setting is ignored, no adb server is started), prints the status and the percents, exit code 0 = at least one value.
-- `--unregister-manifest <path>`: connect, remove that app manifest from SteamVR (`RemoveApplicationManifest`), write the result code to stdout and `vr-check.txt`, exit. For stale entries of old build folders.
-- `--unregister`: the same for this exe's own manifest (`SteamVR\app.vrmanifest` next to the exe). Run it before deleting the app.
-
-On every connect the app registers its manifest. If SteamVR already has the app key `strik3.ovr_basics` registered for another exe (an old build folder), that old manifest is removed first.
-
-## Settings
-
-The app is portable: `settings.json` and the `icons` folder (your own button images) sit next to the exe. To move the app, copy its whole folder.
-An unreadable file is moved to `settings.json.bad-<time>` and defaults are used. If the folder is read-only, the app still runs, but changes are not saved (the panel says so).
-First start of this version: if there is no `settings.json` next to the exe yet, the old one from `%APPDATA%\OVR Basics` (and its icons) is copied over once. The old files stay as they are.
-After a move, start the app once while SteamVR runs: it registers the new place with SteamVR and removes the entry of the old folder.
-
-## Controller battery over ADB
-
-With Virtual Desktop, SteamVR has no battery value for Meta Quest Pro controllers, but the headset knows it. Optional and off by default: Settings > Quest controllers > Battery over ADB.
-- Needs: developer mode on the Quest, USB debugging allowed in the headset (the "Allow USB debugging" question), and an `adb` on the PC (Android SDK platform-tools, Unity, Meta Quest Developer Hub, VIVE Hub or SideQuest are found by themselves; or put the full path in `settings.json` as `AdbPath`).
-- The app asks the adb server on this PC (`127.0.0.1:5037` only) for `dumpsys OVRRemoteService` on the headset once a minute. It is read-only: nothing is changed on the headset, nothing is sent anywhere else. If no adb server runs, the app starts one (`adb start-server`, at most once every 10 minutes).
-- The values fill the L and R chips only when SteamVR gives none for that controller. SteamVR's own value always wins. A reading older than 5 minutes is dropped.
-- The readout is internal to Meta and may change with a headset update. The status line under the switch says what is wrong (no adb, no headset, USB debugging not allowed, no controller values).
-
-## License
-
-OVR Basics is released under the [PolyForm Noncommercial License 1.0.0](LICENSE.txt).
+- For developers: [technical notes](TECHNICAL.md)
+- License: free for noncommercial use, see [LICENSE.txt](LICENSE.txt)
