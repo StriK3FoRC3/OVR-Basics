@@ -1,10 +1,7 @@
 # OVR Basics
-<div align="center">
-    <img src="screenshot-overlay.png" width="500px">
-</div>
 <br/>
 <div align="center">
-    <img src="screenshot-window.png" width="500px">
+    <img src="screenshot-window.png" width="800px">
 </div>
 
 ⚠️Disclaimer⚠️: This app was created with the help of Claude. 
@@ -20,7 +17,7 @@ any issues? contact me on [Discord](https://discord.com/users/687223692664504350
 ## What can it do?
 
 - **Show the time and date.**
-- **Show how full your batteries are**: headset, controllers and trackers.
+- **Show how full your batteries are**: headset, controllers and trackers. (even quest pro controllers)
 - **Give you buttons on your wrist**: play or pause music, change the volume, mute, take a screenshot, open a program or a website.
 - **Look the way you like**: change the colors, the size, the buttons and their icons.
 
