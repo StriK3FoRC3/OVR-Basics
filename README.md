@@ -2,6 +2,10 @@
 <div align="center">
     <img src="screenshot-watch.png" width="500px">
 </div>
+<br/>
+<div align="center">
+    <img src="screenshot-app.png" width="500px">
+</div>
 
 ⚠️Disclaimer⚠️: This app was created with the help of Claude. 
 If you don't like vibe coded programs, don't use it. Please report any bugs you find, and feel free to suggest new features.
@@ -41,10 +45,6 @@ Windows may show a blue warning, because the app is new and not signed. If you t
 - **Press a button:** point at the watch with your other hand and pull the trigger.
 - **Move the watch:** open the SteamVR menu, point at the watch, hold the trigger and drag it.
 - **Change the settings:** use the app window on your PC, or open **OVR Basics** in the SteamVR menu.
-
-<div align="center">
-    <img src="screenshot-app.png" width="600px">
-</div>
 
 | Page | What you can change there |
 | --- | --- |
