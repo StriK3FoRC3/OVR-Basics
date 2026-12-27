@@ -1,0 +1,56 @@
+{
+  "app_key": "strik3.ovr_basics",
+  "controller_type": "vive_controller",
+  "name": "Trigger presses, grip grabs",
+  "description": "Trigger click presses a watch button. Grip grabs the watch (move it with the SteamVR dashboard open).",
+  "bindings": {
+    "/actions/main": {
+      "haptics": [
+        {
+          "path": "/user/hand/left/output/haptic",
+          "output": "/actions/main/out/haptic"
+        },
+        {
+          "path": "/user/hand/right/output/haptic",
+          "output": "/actions/main/out/haptic"
+        }
+      ],
+      "poses": [
+        {
+          "path": "/user/hand/left/pose/tip",
+          "output": "/actions/main/in/aim"
+        },
+        {
+          "path": "/user/hand/right/pose/tip",
+          "output": "/actions/main/in/aim"
+        }
+      ],
+      "sources": [
+        {
+          "path": "/user/hand/left/input/trigger",
+          "mode": "trigger",
+          "inputs": { "click": { "output": "/actions/main/in/click" } }
+        },
+        {
+          "path": "/user/hand/right/input/trigger",
+          "mode": "trigger",
+          "inputs": { "click": { "output": "/actions/main/in/click" } }
+        }
+      ]
+    },
+    "/actions/watchmove": {
+      "sources": [
+        {
+          "path": "/user/hand/left/input/grip",
+          "mode": "button",
+          "inputs": { "click": { "output": "/actions/watchmove/in/grab" } }
+        },
+        {
+          "path": "/user/hand/right/input/grip",
+          "mode": "button",
+          "inputs": { "click": { "output": "/actions/watchmove/in/grab" } }
+        }
+      ]
+    }
+  }
+}

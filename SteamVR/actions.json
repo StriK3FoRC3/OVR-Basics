@@ -1,0 +1,59 @@
+{
+  "action_sets": [
+    {
+      "name": "/actions/main",
+      "usage": "single"
+    },
+    {
+      "name": "/actions/watchmove",
+      "usage": "single"
+    }
+  ],
+  "actions": [
+    {
+      "name": "/actions/main/in/click",
+      "type": "boolean",
+      "requirement": "optional"
+    },
+    {
+      "name": "/actions/main/in/aim",
+      "type": "pose",
+      "requirement": "optional"
+    },
+    {
+      "name": "/actions/main/out/haptic",
+      "type": "vibration",
+      "requirement": "optional"
+    },
+    {
+      "name": "/actions/watchmove/in/grab",
+      "type": "boolean",
+      "requirement": "optional"
+    }
+  ],
+  "default_bindings": [
+    {
+      "controller_type": "oculus_touch",
+      "binding_url": "touch.json"
+    },
+    {
+      "controller_type": "knuckles",
+      "binding_url": "knuckles.json"
+    },
+    {
+      "controller_type": "vive_controller",
+      "binding_url": "vive.json"
+    }
+  ],
+  "localization": [
+    {
+      "language_tag": "en_US",
+      "/actions/main": "OVR Basics",
+      "/actions/main/in/click": "Press Watch Button (Trigger)",
+      "/actions/main/in/aim": "Controller Aim",
+      "/actions/main/out/haptic": "Click Vibration",
+      "/actions/watchmove": "Watch Move",
+      "/actions/watchmove/in/grab": "Grab Watch"
+    }
+  ]
+}

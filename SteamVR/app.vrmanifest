@@ -1,0 +1,14 @@
+{
+  "source": "builtin",
+  "applications": [{
+    "app_key": "strik3.ovr_basics",
+    "launch_type": "binary",
+    "binary_path_windows": "../OVR Basics.exe",
+    "arguments": "--steamvr",
+    "action_manifest_path": "actions.json",
+    "is_dashboard_overlay": true,
+    "strings": {
+      "en_us": { "name": "OVR Basics", "description": "A neon wrist watch with time, battery levels and hotkey buttons." }
+    }
+  }]
+}

@@ -1,0 +1,16 @@
+bin/
+obj/
+.vs/
+.build/
+Build/
+publish/
+Backups/
+Github/
+previews/
+icons/
+settings.json*
+selftest-report.txt
+vr-check.txt
+*.user
+*.log
+*.zip

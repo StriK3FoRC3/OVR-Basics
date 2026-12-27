@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>OVR Basics</AssemblyName>
+    <RootNamespace>OvrBasics</RootNamespace>
+    <Product>OVR Basics</Product>
+    <FileDescription>OVR Basics</FileDescription>
+    <TargetFramework>net10.0-windows7.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationIcon>assets\app.ico</ApplicationIcon>
+    <!-- Keeps the build folder (and so the Windows user name) out of the debug directory of the DLL. -->
+    <PathMap>$(MSBuildProjectDirectory)=.</PathMap>
+    <DefaultItemExcludes>$(DefaultItemExcludes);previews/**;Github/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The SteamVR app manifest, the action manifest and the default controller bindings stay loose next to the exe. -->
+    <None Update="SteamVR\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+</Project>
