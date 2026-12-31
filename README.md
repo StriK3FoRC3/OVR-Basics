@@ -1,7 +1,7 @@
 # OVR Basics
 <br/>
 <div align="center">
-    <img src="screenshot-window.png" width="800px">
+    <img src="screenshot-window-v0.2.1.png" width="800px">
 </div>
 
 ⚠️Disclaimer⚠️: This app was created with the help of Claude. 
