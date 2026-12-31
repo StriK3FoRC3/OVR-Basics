@@ -78,7 +78,7 @@ internal static partial class SelfTestRunner
         Check(narrow.InfoPlan!.Time is { } t1 && narrow.InfoPlan.Date is { } d1 && d1.Box.Top >= t1.Box.Bottom, "1 column: date stacked under the time");
         var stacked = WatchLayout.Create(LayoutSettings(1, 4, "b0", "b1", "b2", "b3").Tweak(s => (s.ShowTime, s.ShowDate, s.ShowBattery, s.ClockFormat, s.ShowSeconds) = (true, true, true, ClockFormat.H12, true)), FakeChips()).InfoPlan!;
         Check(stacked.Time is { } t2 && stacked.Date is { } d2
-            && d2.Box.Top - t2.Box.Bottom >= Math.Max(8, (int)Math.Ceiling(t2.Size * .3)) && d2.Size <= t2.Size * .6, "1 column 12 h with seconds: gap >= 0.3 x time size (min 8), date <= 60 % of the time");
+            && d2.Box.Top - t2.Box.Bottom >= Math.Max(8, (int)Math.Ceiling(t2.Size * .2)) && d2.Size <= t2.Size * .6, "1 column 12 h with seconds: gap >= 0.2 x time size (min 8), date <= 60 % of the time");
 
         // (span) rules.
         var wide = WatchLayout.Create(LayoutSettings(3, 2, "b0", "(span)", "b1", "(span)", "b2", "(span)"), NoChips);

@@ -77,6 +77,7 @@ internal static partial class SelfTestRunner
         ("Wiring: SteamVR keyboard answers", TestWiringKeyboard),
         ("Wiring: app manifest", TestWiringManifest),
         ("Command line and old manifest path", TestCommandLine),
+        ("App version text", TestAppVersion),
         ("Hardening: panel typing and recording", TestHardeningPanel),
         ("Hardening: watch busy wiring, icon path", TestHardeningWiring),
         ("Button icons", TestButtonIcons),

@@ -41,7 +41,7 @@ internal static partial class Previews
         {
             var panel = NewPanel(tweak);
             created.Add(panel);
-            if (page is { } shown) panel.ShowPage(shown);
+            panel.ShowPage(page ?? PanelPage.Look); // no page given: the Look page (the app itself starts on Layout)
             return panel;
         }
         string IdOf(ConfigPanel panel, string label) => panel.SettingsForTest.Buttons.First(b => b.Label == label).Id;

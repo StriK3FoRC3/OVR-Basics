@@ -10,8 +10,6 @@ internal static partial class WatchRender
     private static readonly Color BatteryCritical = Rgb(0xFF414C);
     private const float DigitGlowReach = 8, DigitGlowPeak = .6f;
     private const int DigitGlowSteps = 4;
-    /// <summary>GDI+ sets the glyphs a little lower than the cell ascent says (em): measured so the top of the digits lands on the box top.</summary>
-    private const float DigitDrop = .06f;
 
     /// <summary>A cached strip of the picture (the info glass or the battery glass): re-rendered only when its key changes.</summary>
     private sealed class InfoLayer
@@ -82,11 +80,14 @@ internal static partial class WatchRender
         }
     }
 
-    /// <summary>The text as a path whose digits sit with their top at the box top (the box is the ink area, not the font line).</summary>
+    /// <summary>
+    /// The text as a path whose digits sit with their top at the box top (the box is the ink area, not the font line).
+    /// The top of the digits is measured from the font's outline, not taken from its metrics: those put the digits a few pixels too low.
+    /// </summary>
     private static GraphicsPath TextPath(string text, WatchInfoPlan.TextBox box)
     {
         var font = WatchFonts.Get(box.Size);
-        float top = box.Box.Y - (WatchFonts.AscentEm(box.Size) - WatchInfoPlan.CapHeight - DigitDrop) * box.Size;
+        float top = box.Box.Y - DigitInk(new WatchFonts.NumberFace(font, 0), box.Size).Top;
         using var format = new StringFormat(StringFormat.GenericTypographic) { Alignment = box.Align, LineAlignment = StringAlignment.Near, FormatFlags = StringFormatFlags.NoWrap };
         var path = new GraphicsPath();
         path.AddString(text, font.FontFamily, (int)font.Style, box.Size, new RectangleF(box.Box.X, top, box.Box.Width, box.Size * 2), format);
@@ -298,12 +299,12 @@ internal static partial class WatchRender
         return (box.X - stroke / 2, box.Width + stroke);
     }
 
-    private static readonly Dictionary<int, (float Top, float Height)> digitInk = [];
+    private static readonly Dictionary<(string Family, FontStyle Style, int Size), (float Top, float Height)> digitInk = [];
 
-    /// <summary>Top and height of the ink of all ten digits at a size (cached per size: the chips are redrawn every tick during a fade).</summary>
+    /// <summary>Top and height of the ink of all ten digits of a face at a size, from the top of the text line (cached per face and size: the chips are redrawn every tick during a fade).</summary>
     private static (float Top, float Height) DigitInk(WatchFonts.NumberFace face, float size)
     {
-        int key = (int)MathF.Round(size * 16);
+        var key = (face.Font.Name, face.Font.Style, (int)MathF.Round(size * 16));
         lock (digitInk)
         {
             if (!digitInk.TryGetValue(key, out var ink))

@@ -4,7 +4,7 @@
     <AssemblyName>OVR Basics</AssemblyName>
     <RootNamespace>OvrBasics</RootNamespace>
     <Product>OVR Basics</Product>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <FileDescription>OVR Basics</FileDescription>
     <TargetFramework>net10.0-windows7.0</TargetFramework>
@@ -22,4 +22,20 @@
     <!-- The SteamVR app manifest, the action manifest and the default controller bindings stay loose next to the exe. -->
     <None Update="SteamVR\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
+  <!--
+    Local test builds. A folder that has dev-build.txt counts the number in it up by one with every build, and the app shows it behind the version:
+    "V0.2.1-dev V1", then "-dev V2" and so on. The GitHub copy has no dev-build.txt, so a build of it shows the plain version ("V0.2.1").
+    A build here with -p:ReleaseBuild=true shows the plain version too and does not count.
+  -->
+  <Target Name="CountDevBuild" BeforeTargets="GetAssemblyVersion" Condition="'$(ReleaseBuild)' != 'true' And Exists('$(MSBuildProjectDirectory)\dev-build.txt')">
+    <ReadLinesFromFile File="$(MSBuildProjectDirectory)\dev-build.txt">
+      <Output TaskParameter="Lines" PropertyName="DevBuildBefore" />
+    </ReadLinesFromFile>
+    <PropertyGroup>
+      <DevBuildBefore Condition="'$(DevBuildBefore)' == ''">0</DevBuildBefore>
+      <DevBuild>$([MSBuild]::Add($(DevBuildBefore), 1))</DevBuild>
+      <InformationalVersion>$(Version)-dev.$(DevBuild)</InformationalVersion>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)\dev-build.txt" Lines="$(DevBuild)" Overwrite="true" />
+  </Target>
 </Project>

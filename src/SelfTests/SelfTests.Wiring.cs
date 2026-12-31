@@ -19,6 +19,8 @@ internal static partial class SelfTestRunner
 
             // A setting changed in the panel makes the watch redraw.
             int before = services.Watch.InvalidateCount;
+            CheckEqual(services.Panel.Page, PanelPage.Layout, "The app's panel starts on Layout");
+            services.Panel.ShowPage(PanelPage.Look);
             Check(Click(services.Panel, "stepper:Size:+"), "The Size stepper answers");
             Check(services.Watch.InvalidateCount > before, "A panel setting change invalidates the watch");
             // The watch changed a setting (a toggle, the pose): the panel redraws.
@@ -53,6 +55,7 @@ internal static partial class SelfTestRunner
         Check(DashboardHost.WidthMeters > 1.7f && DashboardHost.WidthMeters < 1.8f, "The dashboard overlay is about 1.77 m wide");
 
         using var panel = Previews.NewPanel();
+        panel.ShowPage(PanelPage.Look);
         using var host = new DashboardHost(new OpenVrLink(), panel);
         var size = panel.SettingsForTest;
         int before = size.WatchSizePercent;

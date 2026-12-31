@@ -94,7 +94,8 @@ internal sealed partial class ConfigPanel : IDisposable
     /// <summary>The host supplies live clock and battery data for the preview; null = a sample (time now, HMD 87 %, L 54 %, R 18 %, T1 72 %).</summary>
     public Func<WatchInfoState>? LiveInfo { get; set; }
 
-    public PanelPage Page { get; private set; } = PanelPage.Look;
+    /// <summary>The page that is shown. The app starts on Layout, the first tab.</summary>
+    public PanelPage Page { get; private set; } = PanelPage.Layout;
 
     /// <summary>True while the pointer is over something that answers (the desktop shows a hand).</summary>
     public bool OverControl => !hoverBounds.IsEmpty;

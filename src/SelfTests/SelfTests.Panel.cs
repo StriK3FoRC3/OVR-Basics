@@ -8,7 +8,16 @@ internal static partial class SelfTestRunner
 {
     private static readonly Rectangle PanelRect = new(0, 0, ConfigPanel.Width, ConfigPanel.Height);
 
+    /// <summary>A fresh panel on the Look page, where most panel tests work. <see cref="StartedPanel"/> leaves it on the page the app starts on.</summary>
     private static ConfigPanel Panel(Action<AppSettings>? tweak = null)
+    {
+        var panel = StartedPanel(tweak);
+        panel.ShowPage(PanelPage.Look);
+        return panel;
+    }
+
+    /// <summary>A fresh panel exactly as the app shows it at the start.</summary>
+    private static ConfigPanel StartedPanel(Action<AppSettings>? tweak = null)
     {
         InterfaceStyle.SetAccent(InterfaceStyle.DefaultAccentRgb, InterfaceStyle.DefaultAccent2Rgb);
         return Previews.NewPanel(tweak);
@@ -444,10 +453,13 @@ internal static partial class SelfTestRunner
         Check(Find(panel, "button:Discard") is not null, "Escape asks the discard question");
 
         // Tabs.
-        using var tabs = Panel();
-        CheckEqual(tabs.Page, PanelPage.Look, "The panel starts on Look");
-        Check(Find(tabs, "tab:Look") is null, "The lit tab does not answer");
+        using var tabs = StartedPanel();
+        CheckEqual(tabs.Page, PanelPage.Layout, "The panel starts on Layout, the first tab");
+        Check(Find(tabs, "tab:Layout") is null, "The lit tab does not answer");
         Check(Find(tabs, "tab:Clock & battery") is null, "There is no Clock & battery tab any more");
+        Click(tabs, "tab:Look");
+        CheckEqual(tabs.Page, PanelPage.Look, "Tab Look, from the start page");
+        Check(Find(tabs, "tab:Look") is null, "The lit Look tab does not answer");
         Click(tabs, "tab:Layout");
         CheckEqual(tabs.Page, PanelPage.Layout, "Tab Layout");
         Check(Find(tabs, "tab:Buttons") is null, "No tab is called Buttons any more");

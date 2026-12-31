@@ -185,7 +185,7 @@ internal sealed class WatchInfoPlan
     public const int PadTopMin = 8, PadTopMax = 48;
     public static int PadTopFor(float factor) => Math.Clamp((int)MathF.Round(PadTop * factor), PadTopMin, PadTopMax);
     /// <summary>Stacked layout: the date is at most this part of the time size, and the gap under the time is at least <see cref="StackedGapRatio"/> of the time size.</summary>
-    public const float StackedDateMaxRatio = .6f, StackedGapRatio = .3f;
+    public const float StackedDateMaxRatio = .6f, StackedGapRatio = .2f;
     public static int StackedGap(int timeSize) => Math.Max(StackedGapMin, (int)MathF.Ceiling(timeSize * StackedGapRatio) + 2);
     /// <summary>The ink height of digits and of date text (with the letters that hang below the line), in em.</summary>
     public const float CapHeight = .72f, DateInkHeight = .94f;
@@ -326,21 +326,27 @@ internal sealed class WatchInfoPlan
         {
             case Arrangement.SideBySide:
             {
-                // The pair is centred, the date's middle level with the digits.
+                // The pair is centred. The date's box is its digits and capitals only, so their middle is level with the middle of the time's digits
+                // (letters that hang below the line reach under the box, into the room the taller time leaves).
                 int start = left + (avail - (r.TimeWidth + r.Gap + r.DateWidth)) / 2;
                 int timeX = r.DateFirst ? start + r.DateWidth + r.Gap : start, dateX = r.DateFirst ? start : start + r.TimeWidth + r.Gap;
-                headerHeight = Math.Max(TimeInk(r.TimeSize), DateInk(r.DateSize));
-                time = new(new Rectangle(timeX, y + (headerHeight - TimeInk(r.TimeSize)) / 2, r.TimeWidth, TimeInk(r.TimeSize)), r.TimeSize, StringAlignment.Center);
-                date = new(new Rectangle(dateX, y + (headerHeight - DateInk(r.DateSize)) / 2, r.DateWidth, DateInk(r.DateSize)), r.DateSize, StringAlignment.Center);
+                int timeInk = TimeInk(r.TimeSize), dateCaps = TimeInk(r.DateSize);
+                headerHeight = Math.Max(timeInk, DateInk(r.DateSize));
+                time = new(new Rectangle(timeX, y + (headerHeight - timeInk) / 2, r.TimeWidth, timeInk), r.TimeSize, StringAlignment.Center);
+                date = new(new Rectangle(dateX, y + (headerHeight - dateCaps) / 2, r.DateWidth, dateCaps), r.DateSize, StringAlignment.Center);
                 break;
             }
             case Arrangement.Stacked:
             {
-                int timeInk = TimeInk(r.TimeSize), dateInk = DateInk(r.DateSize);
-                int timeY = r.DateFirst ? y + dateInk + r.Gap : y, dateY = r.DateFirst ? y : y + timeInk + r.Gap;
+                // The date's box is its digits and capitals only, so the gap to the time looks the same with the date above or below.
+                // Letters that hang below the line reach under the box: into the gap (date above) or into the bottom padding (date below).
+                int timeInk = TimeInk(r.TimeSize), dateCaps = TimeInk(r.DateSize), tails = DateInk(r.DateSize) - dateCaps;
+                int timeY = r.DateFirst ? y + dateCaps + r.Gap : y, dateY = r.DateFirst ? y : y + timeInk + r.Gap;
                 time = new(new Rectangle(left + (avail - r.TimeWidth) / 2, timeY, r.TimeWidth, timeInk), r.TimeSize, StringAlignment.Center);
-                date = new(new Rectangle(left + (avail - r.DateWidth) / 2, dateY, r.DateWidth, dateInk), r.DateSize, StringAlignment.Center);
-                headerHeight = timeInk + r.Gap + dateInk;
+                date = new(new Rectangle(left + (avail - r.DateWidth) / 2, dateY, r.DateWidth, dateCaps), r.DateSize, StringAlignment.Center);
+                // A huge clock has tails longer than the bottom padding (it stops growing at PadTopMax): the plate then grows so a third of the padding stays clear under them.
+                int tailRoom = r.DateFirst ? 0 : Math.Max(0, tails + r.PadTop / 3 - r.PadTop);
+                headerHeight = timeInk + r.Gap + dateCaps + tailRoom;
                 break;
             }
             case Arrangement.TimeOnly:
@@ -638,13 +644,5 @@ internal static class WatchFonts
     {
         var font = Get(pixels);
         lock (gate) return measure.MeasureString(text, font, PointF.Empty, typographic).Width;
-    }
-
-    /// <summary>The distance from the top of the text line to its baseline, in em.</summary>
-    public static float AscentEm(float pixels)
-    {
-        var font = Get(pixels);
-        var family = font.FontFamily;
-        return family.GetCellAscent(font.Style) / (float)family.GetEmHeight(font.Style);
     }
 }

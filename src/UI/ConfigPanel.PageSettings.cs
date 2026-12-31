@@ -15,7 +15,7 @@ internal sealed partial class ConfigPanel
     internal const string ResetAllHint = "Click again: everything resets, buttons too.";
 
     /// <summary>The page the Settings page returns to (the tab page that was open when it was opened).</summary>
-    private PanelPage settingsReturn = PanelPage.Look;
+    private PanelPage settingsReturn = PanelPage.Layout;
 
     /// <summary>"Quest controllers": under the right card, same x and width.</summary>
     internal static readonly Rectangle SettingsAdbCard = new(SettingsRightCard.X, SettingsRightCard.Bottom + 12, SettingsRightCard.Width, CardHeightFor(2));

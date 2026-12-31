@@ -37,7 +37,8 @@ internal static partial class Previews
         var saved = (CultureInfo.CurrentCulture, CultureInfo.DefaultThreadCurrentCulture);
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
         var created = new List<ConfigPanel>();
-        ConfigPanel Panel(Action<AppSettings>? tweak = null) { var panel = NewPanel(tweak); created.Add(panel); return panel; }
+        // These previews are of the Look page (the app itself starts on Layout).
+        ConfigPanel Panel(Action<AppSettings>? tweak = null) { var panel = NewPanel(tweak); panel.ShowPage(PanelPage.Look); created.Add(panel); return panel; }
         try
         {
             var look = Panel();

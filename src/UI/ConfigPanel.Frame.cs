@@ -50,8 +50,9 @@ internal sealed partial class ConfigPanel
         g.Restore(state);
         const string title = "OVR Basics";
         Text(g, title, new(74, 34 - 20, 300, 40), 26, InterfaceStyle.Heading, bold: true, middle: true, minSize: 26);
-        float left = 74 + TextWidth(g, title, 26, true) + 12;
-        Text(g, "Wrist watch settings", new((int)left, 34 - 12, 300, 24), 16, InterfaceStyle.Muted, middle: true, minSize: 16);
+        // The version right behind the name: same size, colour and gap as in OVR Space Control (16 px, muted, 8 px after the title).
+        float left = 74 + TextWidth(g, title, 26, true) + 8;
+        Text(g, AppVersion.Text, new((int)left, 34 - 12, 300, 24), 16, InterfaceStyle.Muted, middle: true, minSize: 16);
     }
 
     private void DrawTabs(Graphics g)
