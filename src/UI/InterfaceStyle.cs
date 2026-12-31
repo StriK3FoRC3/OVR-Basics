@@ -55,6 +55,10 @@ internal static class InterfaceStyle
     public static Color LitStart { get; private set; } = LitColors(Purple, RotateHue(Purple, AutoHueShift), true).Start;
     public static Color LitEnd { get; private set; } = LitColors(Purple, RotateHue(Purple, AutoHueShift), true).End;
     public static Color LitText { get; private set; } = LitColors(Purple, RotateHue(Purple, AutoHueShift), true).Label;
+    /// <summary>The lit fill of the settings panel only: <see cref="LitStart"/> and <see cref="LitEnd"/> darkened by <see cref="PanelLitDarken"/>; <see cref="PanelLitText"/> is the label and icon colour on it (see <see cref="PanelLitColors"/>).</summary>
+    public static Color PanelLitStart { get; private set; } = PanelLitColors(LitStart, LitEnd, LitText).Start;
+    public static Color PanelLitEnd { get; private set; } = PanelLitColors(LitStart, LitEnd, LitText).End;
+    public static Color PanelLitText { get; private set; } = PanelLitColors(LitStart, LitEnd, LitText).Label;
     /// <summary>Raised on every accent change (either colour, or auto and explicit); cached textures compare it to know when to re-render.</summary>
     public static int AccentVersion { get; private set; }
     public static readonly Color PointerRed = Color.FromArgb(255, 65, 76);
@@ -114,6 +118,8 @@ internal static class InterfaceStyle
     private const double LitLabelKeepContrast = 3.0;
     /// <summary>The WCAG contrast the labels must reach on every face they sit on.</summary>
     internal const double LabelContrastMin = 4.5;
+    /// <summary>How far the settings panel blends the lit colours toward black.</summary>
+    internal const float PanelLitDarken = .25f;
 
     private static double Linear(int value) { double s = value / 255.0; return s <= .03928 ? s / 12.92 : Math.Pow((s + .055) / 1.055, 2.4); }
     private static double RelativeLuminance(Color c) => .2126 * Linear(c.R) + .7152 * Linear(c.G) + .0722 * Linear(c.B);
@@ -162,12 +168,36 @@ internal static class InterfaceStyle
             var fill = Blend(accent, toward, amount);
             start = Blend(fill, Color.White, LitStartWhite);
             end = Blend(auto ? RotateHue(fill, AutoHueShift) : Blend(accent2, toward, amount), Color.Black, LitEndBlack);
-            double worst = double.MaxValue;
-            for (int point = 0; point <= LitContrastSteps; point++)
-                worst = Math.Min(worst, ContrastRatio(label, Blend(start, end, point / (float)LitContrastSteps)));
-            if (worst >= LabelContrastMin) break;
+            if (WorstContrast(label, start, end) >= LabelContrastMin) break;
         }
         return (start, end, label);
+    }
+
+    /// <summary>The lowest contrast of <paramref name="label"/> along the gradient (<see cref="LitContrastSteps"/> + 1 points).</summary>
+    private static double WorstContrast(Color label, Color start, Color end)
+    {
+        double worst = double.MaxValue;
+        for (int point = 0; point <= LitContrastSteps; point++)
+            worst = Math.Min(worst, ContrastRatio(label, Blend(start, end, point / (float)LitContrastSteps)));
+        return worst;
+    }
+
+    /// <summary>
+    /// The settings panel's darker lit face: both colours blended <see cref="PanelLitDarken"/> toward black. The label stays if it is still readable, else the other one;
+    /// if neither is, the face is darkened further until the light label reaches <see cref="LabelContrastMin"/>.
+    /// </summary>
+    internal static (Color Start, Color End, Color Label) PanelLitColors(Color start, Color end, Color label)
+    {
+        Color darkStart = Blend(start, Color.Black, PanelLitDarken), darkEnd = Blend(end, Color.Black, PanelLitDarken);
+        if (WorstContrast(label, darkStart, darkEnd) >= LabelContrastMin) return (darkStart, darkEnd, label);
+        var other = label == LabelLight ? LabelDark : LabelLight;
+        if (WorstContrast(other, darkStart, darkEnd) >= LabelContrastMin) return (darkStart, darkEnd, other);
+        for (float amount = PanelLitDarken + LitFillStep; WorstContrast(LabelLight, darkStart, darkEnd) < LabelContrastMin && amount < 1 + LitFillStep; amount += LitFillStep)
+        {
+            darkStart = Blend(start, Color.Black, Math.Min(1, amount));
+            darkEnd = Blend(end, Color.Black, Math.Min(1, amount));
+        }
+        return (darkStart, darkEnd, LabelLight);
     }
 
     public static float Luminance(Color color) => (.299f * color.R + .587f * color.G + .114f * color.B) / 255f;
@@ -208,6 +238,7 @@ internal static class InterfaceStyle
         AccentTile = Blend(Button, accent, .22f);
         AccentDim = Blend(Card, accent, .3f);
         (LitStart, LitEnd, LitText) = LitColors(accent, accent2, auto);
+        (PanelLitStart, PanelLitEnd, PanelLitText) = PanelLitColors(LitStart, LitEnd, LitText);
         return true;
     }
 

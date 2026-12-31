@@ -213,9 +213,12 @@ internal sealed partial class ConfigPanel
         dirty = true;
     }
 
-    /// <summary>The desktop window lost the keyboard focus: recording stops (the recorder only ever sees keys while the window has focus; no global hook).</summary>
+    /// <summary>The desktop window lost the keyboard focus: recording stops (the recorder only ever sees keys while the window has focus; no global hook)
+    /// and the caret of a typed field hides (typing itself goes on).</summary>
     internal void KeyboardFocusLost()
     {
+        keyboardFocus = false;
+        if (ActiveEdit is not null) dirty = true;
         if (!recording) return;
         recording = false;
         dirty = true;

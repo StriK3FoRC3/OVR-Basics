@@ -4,6 +4,8 @@
     <AssemblyName>OVR Basics</AssemblyName>
     <RootNamespace>OvrBasics</RootNamespace>
     <Product>OVR Basics</Product>
+    <Version>0.2.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <FileDescription>OVR Basics</FileDescription>
     <TargetFramework>net10.0-windows7.0</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>

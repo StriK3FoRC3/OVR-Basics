@@ -209,7 +209,27 @@ internal static partial class SelfTestRunner
         CheckEqual(panel.Page, PanelPage.Accent, "The accent link opens the accent page");
         Check(!panel.KeyPress('a'), "A digit is not used while not typing");
         Click(panel, "hex:1");
+        CheckEqual(panel.HexForTest, (true, "6000FF", true), "A click starts typing with the current code, all marked");
+        panel.KeyPress('a');
+        CheckEqual(panel.HexForTest, (true, "A", false), "The first digit replaces the marked code");
+        panel.KeyDown(Keys.Control | Keys.A);
+        CheckEqual(panel.HexForTest, (true, "A", true), "Ctrl+A marks all");
+        panel.KeyDown(Keys.Back);
+        CheckEqual(panel.HexForTest, (true, "", false), "Backspace on a marked code empties it");
+        panel.KeyDown(Keys.Control | Keys.A);
+        Check(!panel.HexForTest.Marked, "Ctrl+A marks nothing in an empty code");
+        Click(panel, "hex:1");
+        CheckEqual(panel.HexForTest, (true, "", false), "A click on the typed chip does not restart");
         foreach (char key in "abc") panel.KeyPress(key);
+        Click(panel, "hex:1");
+        CheckEqual((panel.HexForTest, s.AccentColor1), ((true, "ABC", false), InterfaceStyle.DefaultAccentRgb), "A click on the typed chip only places the caret and applies nothing");
+        panel.KeyDown(Keys.Control | Keys.A);
+        panel.KeyDown(Keys.Delete);
+        CheckEqual(panel.HexForTest, (true, "", false), "Delete on a marked code empties it");
+        foreach (char key in "abc") panel.KeyPress(key);
+        panel.ClipboardText = () => "nope";
+        panel.KeyDown(Keys.Control | Keys.V);
+        CheckEqual(panel.HexForTest, (true, "ABC", false), "Ctrl+V without a colour changes nothing");
         Check(panel.KeyDown(Keys.Return), "Enter is used while typing");
         CheckEqual(s.AccentColor1, 0xAABBCC, "3 digits applied (doubled)");
         Click(panel, "hex:2");
@@ -236,12 +256,34 @@ internal static partial class SelfTestRunner
         CheckEqual(s.AccentColor1, 0xAABBCC, "Escape cancels typing");
         Click(panel, "hex:1");
         panel.KeyDown(Keys.Return);
-        CheckEqual(s.AccentColor1, 0xAABBCC, "Enter with nothing typed keeps the colour");
+        CheckEqual(s.AccentColor1, 0xAABBCC, "Enter with the untouched code keeps the colour");
         Click(panel, "hex:1");
         panel.ClipboardText = () => "#ff4689";
         panel.KeyDown(Keys.Control | Keys.V);
         panel.KeyDown(Keys.Return);
         CheckEqual(s.AccentColor1, 0xFF4689, "Ctrl+V pastes a hex colour");
+
+        // Ctrl+C: the picked colour's code, or the typed code while typing; always with "#". The test never touches the real clipboard.
+        string? copied = null;
+        panel.CopyToClipboard = text => { copied = text; return true; };
+        Check(panel.KeyDown(Keys.Control | Keys.C) && copied == "#FF4689", "Ctrl+C copies the picked colour's code");
+        CheckEqual(panel.MessageForTest, "Copied #FF4689.", "Ctrl+C says what it copied");
+        Click(panel, "hex:1");
+        copied = null;
+        panel.KeyDown(Keys.Control | Keys.C);
+        Check(copied == "#FF4689" && panel.HexForTest == (true, "FF4689", true), "Ctrl+C while typing copies the code and keeps the selection");
+        foreach (char key in "12a") panel.KeyPress(key);
+        panel.KeyDown(Keys.Control | Keys.C);
+        Check(copied == "#12A", "Ctrl+C copies the typed digits");
+        panel.KeyDown(Keys.Control | Keys.Back);
+        copied = null;
+        panel.KeyDown(Keys.Control | Keys.C);
+        Check(copied is null, "Ctrl+C copies nothing from an empty code");
+        panel.KeyDown(Keys.Escape);
+        panel.CopyToClipboard = _ => false;
+        panel.KeyDown(Keys.Control | Keys.C);
+        CheckEqual(panel.MessageForTest, ConfigPanel.HexCopyFailed, "A failed copy says so");
+        panel.ShowMessage(null);
 
         // The edit chooser picks which colour the sliders change.
         Click(panel, "segment:Edit:Color 2");
@@ -286,12 +328,44 @@ internal static partial class SelfTestRunner
         CheckEqual((typed.Page, typed.MessageForTest, typed.SettingsForTest.AccentColor1), (PanelPage.Accent, ConfigPanel.HexNeedsDigits, 0x12AB56), "2 digits, then Save: stays on the page with the message");
         Click(typed, "hex:1");
         Click(typed, "button:Save");
-        CheckEqual(typed.Page, PanelPage.Settings, "Nothing typed, then Save: leaves");
+        CheckEqual(typed.Page, PanelPage.Settings, "Untouched code, then Save: leaves");
         OpenAccent(typed);
         Click(typed, "hex:1");
         foreach (char key in "ABCDEF") typed.KeyPress(key);
         Click(typed, "hex:2");
         CheckEqual((typed.SettingsForTest.AccentColor1, typed.SettingsForTest.AccentColor2), (0xABCDEF, 0x654321), "Typed code, then the other hex chip: applied to Color 1");
+
+        // An untouched code is no change; a slider used while typing is not overwritten.
+        using var untouched = Panel();
+        OpenAccent(untouched);
+        Click(untouched, "hex:1");
+        untouched.KeyDown(Keys.Return);
+        Click(untouched, "button:Cancel");
+        CheckEqual(untouched.Page, PanelPage.Settings, "Untouched code + Enter, then Cancel: leaves without the question");
+        OpenAccent(untouched);
+        Click(untouched, "hex:1");
+        var red = Find(untouched, "slider:Red")!;
+        var end = new PointF(red.Bounds.Right - 1, red.Bounds.Y + 5);
+        untouched.PointerDown(end);
+        untouched.PointerUp(end);
+        Check(!untouched.HexForTest.Typing, "A slider press ends typing");
+        Click(untouched, "button:Save");
+        CheckEqual((untouched.Page, untouched.SettingsForTest.AccentColor1), (PanelPage.Settings, InterfaceStyle.DefaultAccentRgb | 0xFF0000), "The slider change survives Save");
+
+        // A press on empty space ends typing like any control (a complete code is applied); Cancel drops a typed code.
+        OpenAccent(untouched);
+        Click(untouched, "hex:1");
+        foreach (char key in "0A0B0C") untouched.KeyPress(key);
+        var empty = new PointF(600, 650);
+        untouched.PointerDown(empty);
+        untouched.PointerUp(empty);
+        Check(!untouched.HexForTest.Typing && untouched.SettingsForTest.AccentColor1 == 0x0A0B0C, "A press on empty space ends typing and applies the code");
+        Click(untouched, "button:Save");
+        OpenAccent(untouched);
+        Click(untouched, "hex:1");
+        foreach (char key in "112233") untouched.KeyPress(key);
+        Click(untouched, "button:Cancel");
+        CheckEqual((untouched.Page, untouched.SettingsForTest.AccentColor1), (PanelPage.Settings, 0x0A0B0C), "Typed code, then Cancel: dropped, leaves without the question");
 
         // VR typing: the request, the answer, a bad answer, no keyboard.
         using var vr = Panel();
@@ -303,6 +377,7 @@ internal static partial class SelfTestRunner
         vr.PointerDown(centre, inVr: true);
         vr.PointerUp(centre);
         Check(seen is { MaxLength: 7, Current: "6000FF" }, "A VR press on a hex chip asks for the SteamVR keyboard (6000FF, 7 characters)");
+        CheckEqual(vr.HexForTest, (true, "", false), "VR typing starts empty and unmarked");
         Check(!vr.KeyPress('a'), "Desktop keys do nothing while the SteamVR keyboard is open");
         vr.SubmitText("FF4689");
         CheckEqual(vr.SettingsForTest.AccentColor1, 0xFF4689, "SubmitText applies a hex colour");

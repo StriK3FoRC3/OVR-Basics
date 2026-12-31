@@ -12,7 +12,7 @@ internal sealed partial class ConfigPanel
 
     /// <summary>The lit gradient over <paramref name="area"/>: the one fill of every solid accent surface (diagonal, Color 1 top-left to Color 2 bottom-right). One pixel bigger on every side (GDI+ paints a wrong first and last row otherwise).</summary>
     private static LinearGradientBrush LitBrush(RectangleF area) =>
-        new(new RectangleF(area.X - 1, area.Y - 1, area.Width + 2, area.Height + 2), InterfaceStyle.LitStart, InterfaceStyle.LitEnd, LinearGradientMode.ForwardDiagonal) { WrapMode = WrapMode.TileFlipXY };
+        new(new RectangleF(area.X - 1, area.Y - 1, area.Width + 2, area.Height + 2), InterfaceStyle.PanelLitStart, InterfaceStyle.PanelLitEnd, LinearGradientMode.ForwardDiagonal) { WrapMode = WrapMode.TileFlipXY };
 
     /// <summary>The faint lighter top edge of a surface: a 1 px white line along the top that follows the rounded corners and fades out down them.</summary>
     private static void TopHighlight(Graphics g, RectangleF bounds, float radius, float alpha)
@@ -91,7 +91,7 @@ internal sealed partial class ConfigPanel
     private void LitTile(Graphics g, Rectangle bounds, float radius, string seedText, float highlight)
     {
         using (var path = InterfaceStyle.Rounded(bounds, radius))
-            LitPattern.Fill(g, path, bounds, LitPattern.Seed(LitPattern.DashboardScope, seedText), InterfaceStyle.LitStart, InterfaceStyle.LitEnd);
+            LitPattern.Fill(g, path, bounds, LitPattern.Seed(LitPattern.DashboardScope, seedText), InterfaceStyle.PanelLitStart, InterfaceStyle.PanelLitEnd);
         if (highlight > 0) TopHighlight(g, bounds, radius, highlight);
     }
 
@@ -110,7 +110,7 @@ internal sealed partial class ConfigPanel
 
 
     /// <summary>The on switch track on a lit tile: one plain dark colour (the middle of the lit colours darkened by 60 %), so it shows on every part of the pattern.</summary>
-    internal static Color LitTrack => InterfaceStyle.Blend(InterfaceStyle.Blend(InterfaceStyle.LitStart, InterfaceStyle.LitEnd, .5f), Color.Black, .6f);
+    internal static Color LitTrack => InterfaceStyle.Blend(InterfaceStyle.Blend(InterfaceStyle.PanelLitStart, InterfaceStyle.PanelLitEnd, .5f), Color.Black, .6f);
 
     /// <summary>The on/off track with its knob (and a check mark when on). 48 x 28; the on track is one plain colour, never a gradient. On but disabled: the dim track with the knob on the right.</summary>
     internal static void GlassSwitch(Graphics g, Rectangle track, bool on, bool enabled = true, bool onLitTile = false)

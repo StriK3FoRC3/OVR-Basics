@@ -47,6 +47,8 @@ internal sealed class HitTarget
     public Rectangle Card { get; set; }
     /// <summary>A destructive tile turns red on hover; this redraws its icon and label on top of the red.</summary>
     public Action<Graphics>? Content { get; set; }
+    /// <summary>Set on a text field (see <see cref="TextSpot"/>).</summary>
+    public TextSpot? Field { get; set; }
 }
 
 internal sealed partial class ConfigPanel : IDisposable
@@ -98,7 +100,7 @@ internal sealed partial class ConfigPanel : IDisposable
     public bool OverControl => !hoverBounds.IsEmpty;
 
     /// <summary>True while real keys matter to the panel (a text field is being typed in, or a shortcut is being recorded): the window then also passes Tab, arrows and the like.</summary>
-    public bool WantsKeys => typingField != TypingField.None || recording;
+    public bool WantsKeys => typingField != TypingField.None || hexEdit is not null || recording;
 
     /// <summary>True when <see cref="Render"/> would draw something new.</summary>
     public bool NeedsRedraw => dirty || hoverDirty;
@@ -140,6 +142,7 @@ internal sealed partial class ConfigPanel : IDisposable
         seconds = Math.Clamp(seconds, 0, .25);
         DrainImports();
         timeMs += seconds * 1000;
+        TickText();
         if (bobSpring.Active) { bobSpring.Step((float)Math.Min(seconds, .1)); dirty = true; }
         if (hoverMs < HoverFadeMs && !hoverBounds.IsEmpty) { hoverMs = Math.Min(HoverFadeMs, hoverMs + seconds * 1000); hoverDirty = true; }
         RepeatStep();
@@ -197,6 +200,7 @@ internal sealed partial class ConfigPanel : IDisposable
         pageKeyDown = null;
         pageKeyPress = null;
         pageText = null;
+        textView = null;
         currentCard = Rectangle.Empty;
         suppressTargets = false;
         ScrollMax = 0;

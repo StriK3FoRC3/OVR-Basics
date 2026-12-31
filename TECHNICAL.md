@@ -46,7 +46,7 @@ After a move, start the app once while SteamVR runs: it registers the new place 
 
 With Virtual Desktop, SteamVR has no battery value for Meta Quest Pro controllers, but the headset knows it. Optional and off by default: Settings > Quest controllers > Battery over ADB.
 - Needs: developer mode on the Quest, USB debugging allowed in the headset (the "Allow USB debugging" question), and an `adb` on the PC (Android SDK platform-tools, Unity, Meta Quest Developer Hub, VIVE Hub or SideQuest are found by themselves; or put the full path in `settings.json` as `AdbPath`).
-- The app asks the adb server on this PC (`127.0.0.1:5037` only) for `dumpsys OVRRemoteService` on the headset once a minute. It is read-only: nothing is changed on the headset, nothing is sent anywhere else. If no adb server runs, the app starts one (`adb start-server`, at most once every 10 minutes).
+- The app asks the adb server on this PC (`127.0.0.1:5037` only) for `dumpsys OVRRemoteService` on the headset at app start, every 5 seconds until it gets a value, then once a minute. It is read-only: nothing is changed on the headset, nothing is sent anywhere else. If no adb server runs, the app starts one (`adb start-server`, at most once a minute). While the switch is off, the app does none of this: no connection, no adb start.
 - The values fill the L and R chips only when SteamVR gives none for that controller. SteamVR's own value always wins. A reading older than 5 minutes is dropped.
 - The readout is internal to Meta and may change with a headset update. The status line under the switch says what is wrong (no adb, no headset, USB debugging not allowed, no controller values).
 

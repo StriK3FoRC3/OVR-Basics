@@ -25,8 +25,8 @@ internal sealed partial class ConfigPanel
     private string? selectedId;
     private TypingField typingField;
     private bool fieldKeyboard, scrollToSelected;
-    /// <summary>Ctrl+A marked the whole text of the field being typed in: the next character or paste replaces it.</summary>
-    private bool allMarked;
+    /// <summary>The text, caret and selection of the field typed in on the desktop (null while none is).</summary>
+    private TextEdit? fieldEdit;
     private string nameBuffer = "";
 
     /// <summary>The button the Buttons tab edits (the first one when none was picked or the picked one is gone); null when there are no buttons.</summary>
@@ -255,15 +255,15 @@ internal sealed partial class ConfigPanel
 
     private string FieldValue(WatchButton b) => typingField switch { TypingField.Name => nameBuffer, TypingField.Path => b.ProgramPath, TypingField.Args => b.ProgramArgs, _ => "" };
 
-    /// <summary>One text field of the detail card. While typing: caret, the end of a long text, and the highlight after Ctrl+A. Otherwise a long file path keeps its end (the file name).</summary>
+    /// <summary>One text field of the detail card. While typed in on the desktop: the whole text with caret and selection. Otherwise a long file path keeps its end (the file name), also while the SteamVR keyboard types.</summary>
     private void TextField(Graphics g, Rectangle tile, string label, TypingField field, string value, string placeholder)
     {
         bool typing = typingField == field;
-        string shown = typing ? TypedText(g, tile, label, value)
-            : field == TypingField.Path && !IsWebLink(value) ? FrontCut(g, value, FieldRoom(g, tile, label) - 6) // 6: the padding the drawing adds around a text
+        string shown = typing && fieldKeyboard || !typing && field == TypingField.Path && !IsWebLink(value)
+            ? FrontCut(g, value, FieldRoom(g, tile, label) - 6) // 6: the padding the drawing adds around a text
             : value;
-        FieldTile(g, tile, label, shown, placeholder, typing, () => BeginFieldTyping(field));
-        if (typing && allMarked) DrawMarked(g, tile, label, shown);
+        FieldTile(g, tile, label, shown, placeholder, typing, typing ? fieldEdit : null, () => BeginFieldTyping(field),
+            shown == value ? 0 : value.Length - (shown.Length - 3)); // 3: the "..." in front
     }
 
     internal static bool IsWebLink(string path) =>
@@ -283,24 +283,6 @@ internal sealed partial class ConfigPanel
         return "..." + text[cut..];
     }
 
-    /// <summary>The typed text of a field with a caret; when it is too long for its box the end shows (with "..." in front).</summary>
-    private string TypedText(Graphics g, Rectangle tile, string label, string value) =>
-        FrontCut(g, fieldKeyboard ? value : value + "|", FieldRoom(g, tile, label));
-
-    /// <summary>Draws the marked text of a field again, on the accent tile, over what FieldTile drew.</summary>
-    private void DrawMarked(Graphics g, Rectangle tile, string label, string shown)
-    {
-        int left = FieldChipLeft(g, tile, label), width = tile.Right - PillInset - left;
-        var box = new Rectangle(left + 6, tile.Y + (tile.Height - InputChipHeight) / 2, width - 12, InputChipHeight);
-        using (Bob(g, tile))
-        {
-            int size = Text(g, shown, box, ControlTextSize, InterfaceStyle.Heading, middle: true, minSize: 18, measureOnly: true);
-            var mark = new RectangleF(box.X - 2, box.Y + 5, Math.Min(box.Width + 4, TextWidth(g, shown, size) + 10), box.Height - 10);
-            InterfaceStyle.FillRounded(g, mark, 6, InterfaceStyle.AccentTile);
-            Text(g, shown, box, size, InterfaceStyle.Heading, middle: true, minSize: size);
-        }
-    }
-
     /// <summary>Starts typing in a field: on the desktop the keys type into it; with the VR pointer the SteamVR keyboard opens.</summary>
     private void BeginFieldTyping(TypingField field)
     {
@@ -309,11 +291,16 @@ internal sealed partial class ConfigPanel
         EndFieldTyping();
         typingField = field;
         fieldKeyboard = false;
-        allMarked = false;
         nameBuffer = button.Label;
+        string stored = FieldValue(button), clean = TextEdit.WholePairs(new([.. stored.Where(c => !char.IsControl(c))]));
+        fieldEdit = pressInVr ? null : new TextEdit(clean, filter: c => char.IsControl(c) ? null : c);
         ShowMessage(null);
-        dirty = true;
-        if (!pressInVr) return;
+        ResetTextView();
+        if (!pressInVr)
+        {
+            if (clean != stored) SetFieldValue(clean); // a hand-edited settings file: what the field shows is what is stored
+            return;
+        }
         var request = field switch
         {
             TypingField.Name => new TextRequest("Button name", button.Label, WatchButton.MaxLabel, "Button name"),
@@ -335,7 +322,9 @@ internal sealed partial class ConfigPanel
         var field = typingField;
         typingField = TypingField.None;
         fieldKeyboard = false;
-        allMarked = false;
+        fieldEdit = null;
+        stopsCache.Clear();
+        textDrag = false;
         dirty = true;
         if (field != TypingField.Name || Selected is not { } button) return;
         string name = nameBuffer.Trim();
@@ -350,27 +339,31 @@ internal sealed partial class ConfigPanel
     internal bool IsEditingProgram(string buttonId) =>
         typingField is TypingField.Path or TypingField.Args && !fieldKeyboard && selectedId == buttonId;
 
-    /// <summary>Called for every press: a press that is not on a text field ends typing.</summary>
+    /// <summary>
+    /// Called for every press, before the pressed control acts: a press that is not on a text field ends typing.
+    /// A desktop hex code also ends (and applies) on a press anywhere but the hex chips, Save and Cancel, empty space included, so a later slider change is not overwritten.
+    /// Save checks the length itself; Cancel drops the typed code.
+    /// </summary>
     private void PressElsewhere(HitTarget? target)
     {
         if (typingField != TypingField.None && target?.Name.StartsWith("field:") != true) EndFieldTyping();
+        if (hexTyping && !hexKeyboard && target is not { Name: "hex:1" or "hex:2" or "button:Save" or "button:Cancel" }) EndHexTyping(true);
     }
 
     /// <summary>
     /// The whole text of the field being typed in (control characters dropped); a name is stored while it is not empty, a program and arguments always.
     /// A text over the field's limit is refused whole (the old value stays), never cut: a cut paste could turn into a different, valid path (see AppSettings.EmptyIfTooLong).
     /// </summary>
-    private void SetFieldValue(string value)
+    private bool SetFieldValue(string value)
     {
-        if (Selected is not { } button || typingField == TypingField.None) return;
+        if (Selected is not { } button || typingField == TypingField.None) return false;
         value = new string([.. value.Where(c => !char.IsControl(c))]);
         if (value.Length > FieldMax(typingField))
         {
             ShowMessage($"That is too long (at most {FieldMax(typingField)} characters).", error: true);
-            return;
+            return false;
         }
         dirty = true;
-        allMarked = false; // any edit ends the mark
         switch (typingField)
         {
             case TypingField.Name:
@@ -386,48 +379,56 @@ internal sealed partial class ConfigPanel
                 ValidateProgram(button);
                 break;
         }
+        return true;
+    }
+
+    /// <summary>Stores the typed text when an edit changed it (it was <paramref name="before"/>); a refused text is taken back out of the field.</summary>
+    private void StoreEdit(TextEdit edit, string before)
+    {
+        if (edit.Text != before && !SetFieldValue(edit.Text)) edit.Revert();
+    }
+
+    /// <summary>Copy or cut: only a selection, and no message.</summary>
+    private void CopyFieldText(TextEdit edit, bool cut)
+    {
+        if (!edit.HasSelection) return;
+        if (!CopyToClipboard(edit.SelectedText)) ShowMessage(HexCopyFailed, error: true);
+        else if (cut) edit.Cut();
     }
 
     private bool ButtonsKeyDown(Keys keyData)
     {
-        if (typingField == TypingField.None || fieldKeyboard || Selected is not { } button) return false;
-        var key = keyData & Keys.KeyCode;
-        switch (key)
+        if (fieldEdit is not { } edit) return false;
+        switch (keyData & Keys.KeyCode)
         {
             case Keys.Return or Keys.Escape:
                 EndFieldTyping();
                 return true;
-            case Keys.A when (keyData & Keys.Modifiers) == Keys.Control: // not with Alt: AltGr+A is a letter on some keyboards
-                allMarked = FieldValue(button).Length > 0;
-                dirty = true;
+            case Keys.Tab:
+                TabField((keyData & Keys.Shift) != 0);
                 return true;
-            case Keys.Back when allMarked || (keyData & Keys.Control) != 0:
-            case Keys.Delete when allMarked:
-                SetFieldValue("");
+            default:
+                string before = edit.Text;
+                if (!EditKey(edit, keyData, cut => CopyFieldText(edit, cut), () => edit.Insert(ClipboardText() ?? ""))) return false;
+                StoreEdit(edit, before);
                 return true;
-            case Keys.Back:
-                string value = FieldValue(button);
-                if (value.Length > 0) SetFieldValue(value[..^1]);
-                return true;
-            case Keys.V when (keyData & Keys.Control) != 0:
-                // A paste of only control characters is nothing: it must not clear a marked text.
-                if (ClipboardText() is { Length: > 0 } pasted && !pasted.All(char.IsControl)) SetFieldValue((allMarked ? "" : FieldValue(button)) + pasted);
-                return true;
-            default: return false;
         }
     }
 
     private bool ButtonsKeyPress(char key)
     {
-        if (typingField == TypingField.None || fieldKeyboard || Selected is not { } button || char.IsControl(key)) return false;
-        SetFieldValue((allMarked ? "" : FieldValue(button)) + key);
+        if (fieldEdit is not { } edit || char.IsControl(key)) return false;
+        string before = edit.Text;
+        edit.Type(key);
+        TouchCaret();
+        StoreEdit(edit, before);
         return true;
     }
 
-    /// <summary>The SteamVR keyboard closed: the text typed (null = closed without text) replaces the field.</summary>
+    /// <summary>The SteamVR keyboard closed: the text typed (null = closed without text) replaces the field. An answer that comes after typing went on at the desktop is dropped: it was for another edit.</summary>
     private void ButtonsText(string? text)
     {
-        if (typingField == TypingField.None) return;
+        if (!fieldKeyboard) return;
         if (text is not null) SetFieldValue(text);
         EndFieldTyping();
     }

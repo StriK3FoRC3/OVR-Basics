@@ -39,7 +39,8 @@ internal sealed class AppServices : IDisposable
         Watch.IsButtonBusy = Panel.IsEditingProgram; // a half-typed program path never runs from the watch
         Panel.AutoLaunchGet = GetAutoLaunch;
         Panel.AutoLaunchSet = SetAutoLaunch;
-        var adbClient = new AdbClient(findAdb: () => AdbLocator.Find(Store.Current.AdbPath));
+        // Switched off while a read is still running: that read must not start an adb server any more.
+        var adbClient = new AdbClient(findAdb: () => Store.Current.AdbControllerBattery ? AdbLocator.Find(Store.Current.AdbPath) : null);
         Adb = new AdbMonitor(() => adbClient.Read());
         Watch.AdbSnapshotGet = () => Adb.Snapshot;
         Panel.AdbSnapshotGet = () => Adb.Snapshot;

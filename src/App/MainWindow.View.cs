@@ -39,7 +39,7 @@ internal sealed class PanelView : Control
     {
         base.OnMouseMove(e);
         panel.PointerMove(ToPanel(ClientSize, e.Location));
-        Cursor = panel.OverControl ? Cursors.Hand : Cursors.Default;
+        Cursor = panel.OverTextField ? Cursors.IBeam : panel.OverControl ? Cursors.Hand : Cursors.Default;
         Invalidate();
     }
 
@@ -49,7 +49,7 @@ internal sealed class PanelView : Control
         if (e.Button != MouseButtons.Left) return;
         Focus();
         Capture = true;
-        panel.PointerDown(ToPanel(ClientSize, e.Location));
+        panel.PointerDown(ToPanel(ClientSize, e.Location), clicks: e.Clicks, shift: ModifierKeys.HasFlag(Keys.Shift));
         Invalidate();
     }
 
@@ -76,10 +76,17 @@ internal sealed class PanelView : Control
         Invalidate();
     }
 
+    protected override void OnGotFocus(EventArgs e)
+    {
+        base.OnGotFocus(e);
+        panel.KeyboardFocusGained();
+        Invalidate();
+    }
+
     protected override void OnLostFocus(EventArgs e)
     {
         base.OnLostFocus(e);
-        panel.KeyboardFocusLost(); // a shortcut being recorded stops when the window loses the keyboard
+        panel.KeyboardFocusLost(); // a shortcut being recorded stops and the caret hides when the window loses the keyboard
         Invalidate();
     }
 }

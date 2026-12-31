@@ -152,7 +152,7 @@ internal sealed partial class MainWindow : Form
         appIcon.Dispose();
     }
 
-    // Keys go to the panel (typing a hex colour); what it uses is swallowed.
+    // Keys go to the panel (typing in a text field, recording a shortcut); what it uses is swallowed.
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);

@@ -14,7 +14,7 @@ internal sealed record AdbDevice(string Serial, string State);
 internal sealed class AdbClient
 {
     public const int DefaultPort = 5037, MaxDevices = 16, MaxDeviceListBytes = 64 * 1024, MaxOutputBytes = 1024 * 1024, MaxSerialLength = 64;
-    public static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(1), ReadBudget = TimeSpan.FromSeconds(5), StartWait = TimeSpan.FromSeconds(5), StartRetry = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(1), ReadBudget = TimeSpan.FromSeconds(5), StartWait = TimeSpan.FromSeconds(5), StartRetry = TimeSpan.FromMinutes(1);
     internal const string ListRequest = "host:devices", ShellRequest = "shell:dumpsys OVRRemoteService", TransportPrefix = "host:transport:";
 
     private readonly Func<CancellationToken, Task<Stream?>> connect;

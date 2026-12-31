@@ -59,20 +59,24 @@ internal sealed partial class ConfigPanel
         SetHover(HoverSuppressed ? Rectangle.Empty : TargetAt(panelPx)?.Bounds ?? Rectangle.Empty);
     }
 
-    /// <summary>A press (mouse button down, or the VR trigger) at a panel position. <paramref name="inVr"/> says the VR pointer did it (a text field then asks for the SteamVR keyboard).</summary>
-    public void PointerDown(PointF panelPx, bool inVr = false)
+    /// <summary>A press (mouse button down, or the VR trigger) at a panel position. <paramref name="inVr"/> says the VR pointer did it (a text field then asks for the SteamVR keyboard).
+    /// <paramref name="clicks"/> (2 = double-click) and <paramref name="shift"/> are the mouse's, for selecting in a text field.</summary>
+    public void PointerDown(PointF panelPx, bool inVr = false, int clicks = 1, bool shift = false)
     {
+        if (!inVr) KeyboardFocusGained();
         Render();
         pointer = panelPx;
         pointerInside = true;
         pressedBounds = Rectangle.Empty;
         captureMove = captureUp = null;
+        textDrag = false;
         var target = TargetAt(panelPx);
         PressElsewhere(target);
         if (target is null) return;
         pressedBounds = target.Bounds;
         pressInVr = inVr;
         (captureMove, captureUp) = (target.DragAt, target.Released);
+        if (!inVr && target.Field is { } field && PressTextField(field, panelPx, clicks, shift)) return; // a text field does not bob under the mouse
         if (target.Bobs)
         {
             if (bobTarget != target.Bounds) bobSpring.Reset();
@@ -137,6 +141,7 @@ internal sealed partial class ConfigPanel
     /// <summary>A key went down (desktop). True when the panel used it (the window then swallows it).</summary>
     public bool KeyDown(Keys keyData)
     {
+        KeyboardFocusGained();
         Render();
         return pageKeyDown?.Invoke(keyData) ?? false;
     }
@@ -144,6 +149,7 @@ internal sealed partial class ConfigPanel
     /// <summary>A typed character (desktop). True when the panel used it.</summary>
     public bool KeyPress(char key)
     {
+        KeyboardFocusGained();
         Render();
         return pageKeyPress?.Invoke(key) ?? false;
     }

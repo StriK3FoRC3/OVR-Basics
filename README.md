@@ -28,7 +28,7 @@ any issues? contact me on [Discord](https://discord.com/users/687223692664504350
 
 ## How do I install it?
 
-1. Go to the [download page](https://github.com/StriK3FoRC3/OVR-Basics/releases) and download the file `OVR-Basics-v0.1.0-Portable-win-x64.zip`.
+1. Go to the [download page](https://github.com/StriK3FoRC3/OVR-Basics/releases) and download the file `OVR-Basics-v0.2.0-Portable-win-x64.zip`.
 2. Right-click the file and choose **Extract All**.
 3. Start SteamVR.
 4. Open the new folder and double-click **OVR Basics**.

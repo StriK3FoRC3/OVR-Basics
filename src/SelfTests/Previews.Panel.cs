@@ -80,9 +80,32 @@ internal static partial class Previews
             var typing = Panel();
             OpenAccentPreview(typing);
             ClickTarget(typing, "hex:2");
+            yield return Save(typing.Render(), folder, "panel-accent-typing-marked.png");
             typing.KeyPress('f');
             typing.KeyPress('0');
             yield return Save(typing.Render(), folder, "panel-accent-typing.png");
+
+            // Part of a code selected, the caret at its end.
+            var selecting = Panel();
+            OpenAccentPreview(selecting);
+            ClickTarget(selecting, "hex:1");
+            foreach (var key in new[] { Keys.Home, Keys.Right, Keys.Shift | Keys.Right, Keys.Shift | Keys.Right, Keys.Shift | Keys.Right }) selecting.KeyDown(key);
+            yield return Save(selecting.Render(), folder, "panel-accent-typing-selection.png");
+
+            // A button's name with the caret in its middle.
+            var naming = Panel();
+            naming.ShowPage(PanelPage.Buttons);
+            ClickTarget(naming, "field:Name");
+            naming.KeyDown(Keys.Home);
+            for (int i = 0; i < 4; i++) naming.KeyDown(Keys.Right);
+            yield return Save(naming.Render(), folder, "panel-buttons-name-caret.png");
+
+            // A long program path: scrolled so its end and the caret show.
+            var pathing = Panel(s => (s.Buttons[0].Kind, s.Buttons[0].ProgramPath) = (ButtonKind.Program, @"C:\Program Files (x86)\Steam\steamapps\common\SomeVeryLongGameFolderName\bin\win64\game.exe"));
+            pathing.ShowPage(PanelPage.Buttons);
+            ClickTarget(pathing, "field:Program or link");
+            pathing.KeyDown(Keys.End);
+            yield return Save(pathing.Render(), folder, "panel-buttons-path-scrolled.png");
 
             var hover = Panel();
             var plus = hover.HitTargets.First(t => t.Name == "stepper:Size:+");

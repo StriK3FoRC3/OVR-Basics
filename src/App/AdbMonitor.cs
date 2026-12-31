@@ -1,14 +1,14 @@
-// AdbMonitor: the background worker of "Battery over ADB". While the setting is on it reads right away and then every minute, on its own thread (never the VR loop or the UI thread),
+// AdbMonitor: the background worker of "Battery over ADB". While the setting is on it reads right away, every 5 seconds until a value arrives (the headset may still be starting) and then every minute, on its own thread (never the VR loop or the UI thread),
 // and publishes an immutable AdbSnapshot. While the setting is off there is no thread, no timer, no socket and no process. Plus AdbCheck, the --adb-check command line tool.
 namespace OvrBasics;
 
 internal sealed class AdbMonitor : IDisposable
 {
-    /// <summary>Milliseconds between reads.</summary>
-    public const int IntervalMs = 60_000;
+    /// <summary>Milliseconds to the next read after one that gave values, and after one that did not.</summary>
+    public const int IntervalMs = 60_000, RetryMs = 5_000;
 
     private readonly Func<AdbSnapshot> read;
-    private readonly int intervalMs;
+    private readonly int intervalMs, retryMs;
     private readonly object gate = new();
     private Thread? worker;
     private bool enabled, disposed;
@@ -16,7 +16,11 @@ internal sealed class AdbMonitor : IDisposable
 
     /// <param name="read">One read (AdbClient.Read); called only on the worker thread, only while on.</param>
     /// <param name="intervalMs">Self tests only.</param>
-    public AdbMonitor(Func<AdbSnapshot> read, int intervalMs = IntervalMs) => (this.read, this.intervalMs) = (read, intervalMs);
+    /// <param name="retryMs">Self tests only.</param>
+    public AdbMonitor(Func<AdbSnapshot> read, int intervalMs = IntervalMs, int retryMs = RetryMs) => (this.read, this.intervalMs, this.retryMs) = (read, intervalMs, retryMs);
+
+    /// <summary>True once the worker thread exists: never before the setting was on (self tests).</summary>
+    internal bool HasWorker { get { lock (gate) return worker is not null; } }
 
     /// <summary>The newest snapshot (<see cref="AdbSnapshot.Off"/> while off or before the first read). Old ones count as "no values": see <see cref="AdbSnapshot.IsFresh"/>.</summary>
     public AdbSnapshot Snapshot => snapshot;
@@ -55,7 +59,7 @@ internal sealed class AdbMonitor : IDisposable
                 if (disposed) return;
                 if (!enabled) continue;
                 snapshot = result;
-                Monitor.Wait(gate, intervalMs); // a switch change wakes it: off waits at the top, off and on again reads again
+                Monitor.Wait(gate, result.Status == AdbStatus.Ok ? intervalMs : retryMs); // a switch change wakes it: off waits at the top, off and on again reads again
             }
         }
     }

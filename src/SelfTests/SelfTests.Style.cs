@@ -33,6 +33,15 @@ internal static partial class SelfTestRunner
         CheckEqual(Hex(InterfaceStyle.LitStart), "#701AFF", "SetAccent with the default pair: lit start");
         CheckEqual(Hex(InterfaceStyle.LitEnd), "#B800E6", "SetAccent with the default pair: lit end");
         CheckEqual(Hex(InterfaceStyle.LitText), "#F4F5FA", "SetAccent with the default pair: label");
+        CheckEqual(Hex(InterfaceStyle.PanelLitStart), "#5414BF", "Panel lit start: the lit start 25% to black");
+        CheckEqual(Hex(InterfaceStyle.PanelLitEnd), "#8A00AC", "Panel lit end: the lit end 25% to black");
+        CheckEqual(Hex(InterfaceStyle.PanelLitText), "#F4F5FA", "Panel lit label is the light one");
+        foreach (int pale in new[] { 0xFFFFFF, 0xFFFF00 })
+        {
+            InterfaceStyle.SetAccent(pale);
+            Check(InterfaceStyle.ContrastRatio(InterfaceStyle.PanelLitText, InterfaceStyle.PanelLitStart) >= InterfaceStyle.LabelContrastMin
+                && InterfaceStyle.ContrastRatio(InterfaceStyle.PanelLitText, InterfaceStyle.PanelLitEnd) >= InterfaceStyle.LabelContrastMin, $"Panel lit label readable for accent #{pale:X6}");
+        }
         InterfaceStyle.SetAccent(InterfaceStyle.DefaultAccentRgb); // auto Color 2: the end turns the hue instead
         Check(InterfaceStyle.Accent2IsAuto && Hex(InterfaceStyle.LitStart) == "#701AFF", "Auto Color 2 keeps the lit start");
         InterfaceStyle.SetAccent(InterfaceStyle.DefaultAccentRgb, InterfaceStyle.DefaultAccent2Rgb); // leave the default look for the other tests

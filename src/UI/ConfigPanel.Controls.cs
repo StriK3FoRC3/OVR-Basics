@@ -96,8 +96,8 @@ internal sealed partial class ConfigPanel
             string word = shownOn ? "On" : "Off";
             int wordWidth = (int)MathF.Ceiling(TextWidth(g, word, ControlTextSize, true)) + 14;
             var wordBox = new Rectangle(track.X - 8 - wordWidth, tile.Y, wordWidth, tile.Height);
-            RowLabel(g, label, new Rectangle(tile.X + 16, tile.Y, wordBox.X - tile.X - 22, tile.Height), lit ? InterfaceStyle.LitText : enabled ? InterfaceStyle.Text : InterfaceStyle.Faint);
-            Text(g, word, wordBox, ControlTextSize, lit ? InterfaceStyle.LitText : enabled ? InterfaceStyle.Muted : InterfaceStyle.Faint, right: true, bold: true, middle: true, minSize: ControlTextSize);
+            RowLabel(g, label, new Rectangle(tile.X + 16, tile.Y, wordBox.X - tile.X - 22, tile.Height), lit ? InterfaceStyle.PanelLitText : enabled ? InterfaceStyle.Text : InterfaceStyle.Faint);
+            Text(g, word, wordBox, ControlTextSize, lit ? InterfaceStyle.PanelLitText : enabled ? InterfaceStyle.Muted : InterfaceStyle.Faint, right: true, bold: true, middle: true, minSize: ControlTextSize);
             GlassSwitch(g, track, shownOn, enabled, onLitTile: lit);
         }
         if (enabled) Target($"switch:{label}", tile, radius: 14, click: toggle);
@@ -174,7 +174,7 @@ internal sealed partial class ConfigPanel
                     FillSurface(g, chip, radius, InterfaceStyle.Pill, .12f);
                     BottomEdge(g, chip, radius, .18f);
                 }
-                Text(g, names[i], chip, ControlTextSize, isPicked ? InterfaceStyle.LitText : enabled ? InterfaceStyle.Secondary : InterfaceStyle.Faint, centered: true, bold: true, middle: true, minSize: ControlTextSize - 2);
+                Text(g, names[i], chip, ControlTextSize, isPicked ? InterfaceStyle.PanelLitText : enabled ? InterfaceStyle.Secondary : InterfaceStyle.Faint, centered: true, bold: true, middle: true, minSize: ControlTextSize - 2);
             }
             int index = i;
             if (enabled && !isPicked) Target($"segment:{label}:{names[i]}", hit, shape: chip, radius: radius, click: () => pick(index));
@@ -215,21 +215,24 @@ internal sealed partial class ConfigPanel
 
     // ---- Field ----
 
-    /// <summary>A text field row: label left and an input chip right (Background fill, 1 px outline, accent ring while typing) with the text or its placeholder. The whole tile is the target.</summary>
-    private void FieldTile(Graphics g, Rectangle tile, string label, string value, string placeholder, bool typing, Action click)
+    /// <summary>A text field row: label left and an input chip right (Background fill, 1 px outline, accent ring while typing) with the text or its placeholder, or the desktop edit (<paramref name="edit"/>). The whole tile is the target.</summary>
+    private void FieldTile(Graphics g, Rectangle tile, string label, string value, string placeholder, bool typing, TextEdit? edit, Action click, int cutChars)
     {
+        Rectangle chip;
         using (Bob(g, tile))
         {
             RowTile(g, tile);
             int labelWidth = (int)MathF.Ceiling(TextWidth(g, label, ControlTextSize, true)) + 12;
             Text(g, label, new(tile.X + 16, tile.Y, labelWidth, tile.Height), ControlTextSize, InterfaceStyle.Text, bold: true, middle: true, minSize: ControlTextSize);
             int left = tile.X + 16 + labelWidth + 4;
-            var chip = new Rectangle(left, tile.Y + (tile.Height - InputChipHeight) / 2, tile.Right - PillInset - left, InputChipHeight);
+            chip = new Rectangle(left, tile.Y + (tile.Height - InputChipHeight) / 2, tile.Right - PillInset - left, InputChipHeight);
             InputChip(g, chip, typing);
             bool empty = string.IsNullOrEmpty(value);
-            Text(g, empty ? placeholder : value, new(chip.X + 6, chip.Y, chip.Width - 12, chip.Height), ControlTextSize, empty ? InterfaceStyle.Secondary : InterfaceStyle.Text, middle: true, minSize: empty ? ControlTextSize : 18);
+            if (edit is not null) DrawTyped(g, chip, edit, InterfaceStyle.Text);
+            else Text(g, empty ? placeholder : value, new(chip.X + 6, chip.Y, chip.Width - 12, chip.Height), ControlTextSize, empty ? InterfaceStyle.Secondary : InterfaceStyle.Text, middle: true, minSize: empty ? ControlTextSize : 18);
         }
-        Target($"field:{label}", tile, radius: 14, click: click);
+        if (Target($"field:{label}", tile, radius: 14, click: click) is { } target)
+            target.Field = new(chip, edit is not null, click, PressBegins: true, value, cutChars);
     }
 
     // ---- Slider ----
@@ -282,7 +285,7 @@ internal sealed partial class ConfigPanel
                 TopHighlight(g, bounds, 24, .28f);
             }
             else FillSurface(g, bounds, 24, InterfaceStyle.Card, .08f);
-            var color = active ? InterfaceStyle.LitText : InterfaceStyle.Secondary;
+            var color = active ? InterfaceStyle.PanelLitText : InterfaceStyle.Secondary;
             float labelWidth = Math.Min(TextWidth(g, label, ControlTextSize + 1, true) + 10, bounds.Width - 50);
             float left = bounds.X + (bounds.Width - (20 + 10 + labelWidth)) / 2f;
             GlassIcons.Draw(g, icon, new RectangleF(left, bounds.Y + (bounds.Height - 20) / 2f, 20, 20), color);

@@ -237,14 +237,14 @@ internal static partial class SelfTestRunner
             connect: _ => { connects++; return Task.FromResult<Stream?>(null); }, readBudget: TimeSpan.FromSeconds(1), startWait: TimeSpan.FromMilliseconds(250));
         CheckEqual(client.Read().Status, AdbStatus.NoAdb, "No server and none came up: no adb");
         CheckEqual(starts, 1, "The first read starts the server once");
-        now = now.AddMinutes(1);
+        now = now.AddSeconds(5);
         client.Read();
-        now = now.AddMinutes(8);
+        now = now.AddSeconds(50);
         client.Read();
-        CheckEqual(starts, 1, "No second start within 10 minutes");
-        now = now.AddMinutes(2);
+        CheckEqual(starts, 1, "No second start within a minute");
+        now = now.AddSeconds(10);
         client.Read();
-        CheckEqual(starts, 2, "A new start after 10 minutes");
+        CheckEqual(starts, 2, "A new start after a minute");
 
         int checkStarts = 0;
         var noStart = new AdbClient(findAdb: () => "fake-adb.exe", startServer: _ => { checkStarts++; return true; }, connect: _ => Task.FromResult<Stream?>(null));
@@ -289,7 +289,7 @@ internal static partial class SelfTestRunner
         {
             off.SetEnabled(false);
             Thread.Sleep(150);
-            CheckEqual((connects, starts, off.Snapshot.Status), (0, 0, AdbStatus.Off), "Feature off: no connection attempt, no launcher call");
+            CheckEqual((connects, starts, off.Snapshot.Status, off.HasWorker), (0, 0, AdbStatus.Off, false), "Feature off: no connection attempt, no launcher call, no thread");
         }
         string folder = Folder("adbtick");
         try
@@ -297,7 +297,7 @@ internal static partial class SelfTestRunner
             var services = new AppServices(new SettingsFile(Path.Combine(folder, "settings.json")), offline: true);
             for (int i = 0; i < 3; i++) services.Tick(.01);
             Thread.Sleep(100);
-            CheckEqual(services.Adb.Snapshot.Status, AdbStatus.Off, "The app services start with the feature off");
+            CheckEqual((services.Adb.Snapshot.Status, services.Adb.HasWorker), (AdbStatus.Off, false), "The app services start with the feature off and no ADB thread");
             Check(services.Panel.AdbSnapshotGet is not null && services.Watch.AdbSnapshotGet is not null, "The panel and the watch get the ADB snapshot");
             services.Dispose();
         }
@@ -320,6 +320,28 @@ internal static partial class SelfTestRunner
             monitor.SetEnabled(true);
             for (int i = 0; i < 100 && monitor.Snapshot.Status != AdbStatus.Ok; i++) Thread.Sleep(20);
             CheckEqual(monitor.Snapshot.Status, AdbStatus.Ok, "Switched on again: it reads right away");
+        }
+        // No value yet (the headset still starts): it retries fast until one arrives, then waits the long interval. Off stops the retries too.
+        CheckEqual((AdbMonitor.RetryMs, AdbMonitor.IntervalMs), (5_000, 60_000), "Retry every 5 s without values, every minute with them");
+        int tries = 0;
+        using (var late = new AdbMonitor(() => Interlocked.Increment(ref tries) < 4 ? new AdbSnapshot(null, null, AdbStatus.NoHeadset, DateTime.UtcNow) : new AdbSnapshot(50, 60, AdbStatus.Ok, DateTime.UtcNow), 60_000, 20))
+        {
+            late.SetEnabled(true);
+            for (int i = 0; i < 100 && late.Snapshot.Status != AdbStatus.Ok; i++) Thread.Sleep(20);
+            CheckEqual(late.Snapshot.Status, AdbStatus.Ok, "A headset that comes late is found by the fast retry");
+            Thread.Sleep(200);
+            CheckEqual(Volatile.Read(ref tries), 4, "With a value the fast retry ends");
+        }
+        int misses = 0;
+        using (var missing = new AdbMonitor(() => { Interlocked.Increment(ref misses); return new AdbSnapshot(null, null, AdbStatus.NoAdb, DateTime.UtcNow); }, 60_000, 20))
+        {
+            missing.SetEnabled(true);
+            for (int i = 0; i < 100 && Volatile.Read(ref misses) < 2; i++) Thread.Sleep(20);
+            missing.SetEnabled(false);
+            Thread.Sleep(100);
+            int stopped = Volatile.Read(ref misses);
+            Thread.Sleep(200);
+            Check(stopped >= 2 && Volatile.Read(ref misses) == stopped && missing.Snapshot.Status == AdbStatus.Off, "Switched off: the fast retry stops");
         }
         // A read that throws never escapes the worker.
         using (var failing = new AdbMonitor(() => throw new InvalidOperationException("boom"), 50))
